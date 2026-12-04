@@ -3,6 +3,30 @@
 All notable changes to **easy-ai-clients** are documented in this file.
 The project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.24.0 - 2026-12-04
+
+### Added
+
+- KIE video (`api="kie"`) for `video.text_to_video` and `video.image_to_video`, with
+  Wan 3.0 (`wan/3-0-video`), Kling 4.0 (`kling-4.0/reference-to-video`) and MAGI-2
+  (`magi-2`, which picks `magi-2/text-to-video`, `/image-to-video` or
+  `/reference-to-video` from the materials). Reference clips take `image_urls` and
+  `audio_urls`; Kling names each voice from `voice_labels`. Uses `KIE_API_KEY`.
+- MAGI-2 on Hedra (`api="hedra"`, `model="magi-2"`) goes through Hedra's v3 API
+  (`/v3/models/magi-2`, `/v3/jobs`): text, first and last frame, or reference images
+  with voice samples; media are uploaded to `/v3/files` first and the submit carries an
+  `Idempotency-Key`. Every other Hedra model keeps the legacy gateway.
+- Both support `webhook_url`, `on_submitted(receipt)` and `submission` (resume without a
+  new submit), raise `ProviderJobError` with `status_code` (KIE's error `code` in the
+  body included), say `content policy` on a moderation refusal, and check before any
+  call what the model would reject.
+- `NoJobCreated` (a `ProviderJobError`, in `easy_ai_clients.video._shared`): the submit
+  failed before any provider job existed. KIE raises it when it answers with an error
+  `code` in the body (no balance, invalid input, model unavailable) and Hedra v3 when a
+  media upload fails. A caller that holds a charge can settle it as refused.
+- Cost: KIE's `creditsConsumed` times `usd_per_credit` (default 0.005); Hedra's job
+  `cost` in USD, else the published 0.08 USD per second marked as estimated.
+
 ## 0.23.0 - 2026-11-06
 
 ### Added
