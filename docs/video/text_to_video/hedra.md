@@ -30,3 +30,15 @@ Accepted kwargs include `model`, `duration_ms`, `duration_seconds`, `aspect_rati
 ## Pricing
 
 Hedra reports credits, not a public USD conversion. Results include `cost_credits`, `credit_source`, `cost_usd=0.0`, and `cost_is_estimated=True`.
+
+## MAGI-2 (Hedra v3 API)
+
+`model="magi-2"` does not use the gateway above: it goes through Hedra's v3 API (`POST https://api.hedra.com/v3/models/magi-2`, `GET /v3/jobs/<id>/status`, `GET /v3/jobs/<id>`), which bills a prepaid USD wallet separate from the Studio plan credits.
+
+- 4 to 30 s (`duration_ms` in whole seconds), `1080p` only, aspect ratios `16:9`, `9:16`, `4:3`, `3:4`, `1:1`.
+- Text only, or a reference clip with `image_urls` (1 to 10) and optional `audio_urls` (1 to 5, 2 s or more). Voices need at least one reference image.
+- Hedra does not accept external URLs as media: every image and audio is uploaded first with `POST /v3/files` (local paths too). An upload failure is a `NoJobCreated`: the job is created only after every upload succeeds.
+- The submit carries an `Idempotency-Key` (from the request, or `idempotency_key=`).
+- Async controls: `webhook_url` (Hedra `webhook`), `on_submitted(receipt)` with the `job_id`, and `submission=<receipt>` to resume without submitting again.
+- Errors: an HTTP error is a `ProviderJobError` with `status_code` (402 without wallet balance, 422 invalid); a failed job says `content policy` when it was `MODERATION_FAILED`.
+- Cost: the job's own `cost` in USD (`cost_source="provider_billing"`); when the job brings none, the published 0.08 USD per second, marked as estimated.

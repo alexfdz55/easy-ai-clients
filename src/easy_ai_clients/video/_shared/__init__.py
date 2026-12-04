@@ -44,6 +44,15 @@ class ProviderJobError(RuntimeError):
         self.status_code = status_code
 
 
+class NoJobCreated(ProviderJobError):
+    """The submit failed before any provider job existed.
+
+    The provider answered and refused the request, or a media upload it needs first failed.
+    Nothing runs or bills on the provider side, so a caller that holds a charge can settle it
+    as refused instead of treating the submit as a doubt.
+    """
+
+
 class ProviderJobTimeout(TimeoutError):
     """A provider job did not finish in time. Carries the provider ``request_id``."""
 

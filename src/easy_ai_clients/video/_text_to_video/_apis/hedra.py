@@ -1,5 +1,10 @@
-"""Hedra text-to-video wrapper."""
+"""Hedra text-to-video wrapper.
 
+MAGI-2 (`model="magi-2"`) goes through the v3 API (`_hedra_v3_common`); with `image_urls`
+(and optional `audio_urls`) it is a reference clip. Every other model keeps the legacy gateway.
+"""
+
+from ... import _hedra_v3_common as v3
 from ..._hedra_common import (
     PROVIDER,
     fetch_generation_status,
@@ -53,6 +58,11 @@ def _build_payload(model_data, prepared, kwargs):
 
 
 def generate_text_to_video(prompt, output_path=None, sync=True, **kwargs):
+    if v3.is_v3_model(kwargs.get("model")):
+        model = str(kwargs.pop("model")).strip()
+        prepared = prepare_text_to_video(prompt, output_path)
+        return v3.generate(prepared["prompt"], model=model, image=None, output_path=prepared["output_path"],
+                           sync=bool(sync), kwargs=kwargs)
     _, model_data = _selected_model(kwargs)
     prepared = prepare_text_to_video(prompt, output_path)
     payload = _build_payload(model_data, prepared, kwargs)
@@ -82,6 +92,8 @@ def generate_text_to_video(prompt, output_path=None, sync=True, **kwargs):
 
 
 def get_generation_status(request_id, **kwargs):
+    if v3.is_v3_model(kwargs.get("model")):
+        return v3.get_generation_status(request_id, **kwargs)
     _, model_data = _selected_model(kwargs)
     return hedra_status_result(request_id, model_data, kwargs)
 
