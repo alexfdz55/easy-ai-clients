@@ -82,8 +82,8 @@ __all__ = [
 ]
 
 
-_TEXT_TO_VIDEO_APIS = ("byteplus", "falai", "google", "hedra", "heygen", "huggingface", "openrouter", "runway", "together", "xai")
-_IMAGE_TO_VIDEO_APIS = ("byteplus", "falai", "google", "hedra", "heygen", "openrouter", "runway", "together", "xai")
+_TEXT_TO_VIDEO_APIS = ("byteplus", "falai", "google", "hedra", "heygen", "huggingface", "kie", "openrouter", "runway", "together", "xai")
+_IMAGE_TO_VIDEO_APIS = ("byteplus", "falai", "google", "hedra", "heygen", "kie", "openrouter", "runway", "together", "xai")
 _VIDEO_TO_VIDEO_APIS = ("byteplus", "falai", "google", "hedra", "runway", "together", "xai")
 _MOTION_CONTROL_APIS = ("falai", "hedra", "runway")
 _AVATAR_VIDEO_APIS = ("falai", "hedra", "heygen", "openrouter", "replicate", "runway")

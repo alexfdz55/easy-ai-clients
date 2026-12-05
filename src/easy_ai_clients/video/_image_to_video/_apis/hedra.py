@@ -1,5 +1,10 @@
-"""Hedra image-to-video wrapper."""
+"""Hedra image-to-video wrapper.
 
+MAGI-2 (`model="magi-2"`) goes through the v3 API (`_hedra_v3_common`): the image is the exact
+first frame and `end_image_url` the last. Every other model keeps the legacy gateway.
+"""
+
+from ... import _hedra_v3_common as v3
 from ..._hedra_common import (
     ENV_NAME,
     PROVIDER,
@@ -77,6 +82,13 @@ def _build_payload(model_data, prompt, image_path, image_url, kwargs):
 
 
 def generate_image_to_video(prompt, image_path=None, image_url=None, output_path=None, sync=True, **kwargs):
+    if v3.is_v3_model(kwargs.get("model")):
+        model = str(kwargs.pop("model")).strip()
+        image = image_url or image_path
+        if not image:
+            raise ValueError("Hedra image_to_video requires image, image_path, or image_url.")
+        return v3.generate(clean_text(prompt, "prompt"), model=model, image=str(image),
+                           output_path=normalize_output_path(output_path), sync=bool(sync), kwargs=kwargs)
     _, model_data = _selected_model(kwargs)
     payload = _build_payload(model_data, prompt, image_path, image_url, kwargs)
     cost = hedra_cost(model_data, kwargs)
@@ -93,6 +105,8 @@ def generate_image_to_video(prompt, image_path=None, image_url=None, output_path
 
 
 def get_generation_status(request_id, **kwargs):
+    if v3.is_v3_model(kwargs.get("model")):
+        return v3.get_generation_status(request_id, **kwargs)
     _, model_data = _selected_model(kwargs)
     return hedra_status_result(request_id, model_data, kwargs)
 
