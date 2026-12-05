@@ -69,6 +69,20 @@ def test_reference_clip_uploads_media_and_submits_once(hedra):
     assert receipts[0]["api_version"] == "v3"
 
 
+def test_reference_videos_guide_the_motion(hedra):
+    video.text_to_video(
+        "the woman of reference image 1 performs the dance of reference video 1.", model="magi-2", api="hedra",
+        sync=False, duration_seconds=10, image_urls=["https://x/a.webp"], video_urls=["https://x/dance.mp4"],
+        generate_audio=False,
+    )
+
+    payload = _created(hedra)["payload"]["input"]
+    assert payload["images"] == [{"source": "url", "url": "hedra://a.webp"}]
+    assert payload["videos"] == [{"source": "url", "url": "hedra://dance.mp4"}]
+    assert payload["generate_audio"] is False
+    assert hedra["uploads"] == ["https://x/a.webp", "https://x/dance.mp4"]
+
+
 def test_first_and_last_frame(hedra):
     video.image_to_video("A slow push in.", image="https://x/first.png", model="magi-2", api="hedra",
                          sync=False, end_image_url="https://x/last.png", aspect_ratio="16:9")
@@ -152,6 +166,9 @@ def test_http_error_keeps_its_status(hedra):
         ({"aspect_ratio": "21:9"}, None, "Aspect ratio"),
         ({"resolution": "720p"}, None, "1080p"),
         ({"image_urls": ["https://x/r.png"] * 11}, None, "10 reference images"),
+        ({"video_urls": ["https://x/v.mp4"]}, None, "to use reference videos"),
+        ({"image_urls": ["https://x/r.png"], "video_urls": ["https://x/v.mp4"] * 6}, None, "5 reference videos"),
+        ({"image_urls": ["https://x/r.png"], "video_urls": ["https://x/v.mp4"]}, "https://x/f.png", "cannot be combined"),
     ],
 )
 def test_requests_the_model_would_reject_fail_before_any_call(hedra, kwargs, image, expected):

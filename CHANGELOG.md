@@ -3,6 +3,15 @@
 All notable changes to **easy-ai-clients** are documented in this file.
 The project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.25.0 - 2026-12-05
+
+### Added
+
+- MAGI-2 on Hedra (`api="hedra"`, `model="magi-2"`) takes reference videos: `video_urls`
+  (1 to 5, 2 s or more) next to `image_urls`, uploaded to `/v3/files` like the other media.
+  A reference video guides the motion; it needs at least one reference image and cannot be
+  combined with a first or last frame. The price still counts only the output seconds.
+
 ## 0.24.0 - 2026-12-04
 
 ### Added

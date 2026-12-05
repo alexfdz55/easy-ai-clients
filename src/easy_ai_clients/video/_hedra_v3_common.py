@@ -16,8 +16,11 @@ MAGI-2 inputs (`api.hedra.com/v3/models/magi-2/openapi.json`): `prompt` (up to 1
 `aspect_ratio` (16:9, 9:16, 4:3, 3:4, 1:1), `duration_ms` (4000 to 30000 in steps of 1000),
 `resolution` (1080p) and `generate_audio` are common to the three modes; image-to-video adds
 `start_image` (and `end_image`); reference-to-video adds `images` (1 to 10) and optional
-`audios` (1 to 5, 2 s or more). A first frame cannot be combined with references, and voices
-need at least one reference image.
+`audios` (1 to 5, 2 s or more) and `videos` (1 to 5, 2 s or more, up to 524 MB each). A first
+frame cannot be combined with references, and voices and videos need at least one reference
+image. A reference video guides the motion: in a paid test (2026-12-05) two people took the place
+and every gesture of the two people of the video, second by second. It does not change the price,
+which counts only the seconds of the output.
 """
 
 from __future__ import annotations
@@ -68,18 +71,20 @@ def _headers(extra: Mapping[str, str] | None = None) -> dict[str, str]:
 def problems(*, image: Any = None, end_image: Any = None, references=(), audios=(), videos=()) -> list[str]:
     """What the MAGI-2 schema on Hedra rejects. Empty when the request fits."""
     found = []
-    if videos:
-        found.append("Reference videos are not supported by this client.")
-    if (references or audios) and (image or end_image):
+    if (references or audios or videos) and (image or end_image):
         found.append("A first or last frame cannot be combined with references: send the frame as one more reference.")
     if end_image and not image:
         found.append("MAGI-2 needs the first frame to use a last frame.")
     if audios and not references:
         found.append("MAGI-2 needs at least one reference image to use voice samples.")
+    if videos and not references:
+        found.append("MAGI-2 needs at least one reference image to use reference videos.")
     if len(references) > 10:
         found.append(f"MAGI-2 accepts 10 reference images and this request has {len(references)}.")
     if len(audios) > 5:
         found.append(f"MAGI-2 accepts 5 voice samples and this request has {len(audios)}.")
+    if len(videos) > 5:
+        found.append(f"MAGI-2 accepts 5 reference videos and this request has {len(videos)}.")
     return found
 
 
@@ -87,9 +92,9 @@ def build_input(prompt: str, kwargs: Mapping[str, Any], *, image: str | None = N
     """The MAGI-2 input with the caller's media references; `upload_media` swaps them for Hedra's."""
     references = [str(url) for url in kwargs.get("image_urls") or () if url]
     audios = [str(url) for url in kwargs.get("audio_urls") or () if url]
+    videos = [str(url) for url in kwargs.get("video_urls") or () if url]
     end_image = kwargs.get("end_image_url") or kwargs.get("last_frame") or None
-    found = problems(image=image, end_image=end_image, references=references, audios=audios,
-                     videos=[url for url in kwargs.get("video_urls") or () if url])
+    found = problems(image=image, end_image=end_image, references=references, audios=audios, videos=videos)
     if found:
         raise ValueError(" ".join(found))
     aspect_ratio = str(kwargs.get("aspect_ratio") or "9:16")
@@ -114,6 +119,8 @@ def build_input(prompt: str, kwargs: Mapping[str, Any], *, image: str | None = N
         data["images"] = references
         if audios:
             data["audios"] = audios
+        if videos:
+            data["videos"] = videos
     elif image:
         data["start_image"] = image
         if end_image:
@@ -167,7 +174,7 @@ def upload_media(data: Mapping[str, Any], upload: Callable[[str], str]) -> dict[
     for key in ("start_image", "end_image"):
         if resolved.get(key):
             resolved[key] = {"source": "url", "url": upload(resolved[key])}
-    for key in ("images", "audios"):
+    for key in ("images", "audios", "videos"):
         if resolved.get(key):
             resolved[key] = [{"source": "url", "url": upload(item)} for item in resolved[key]]
     return resolved
