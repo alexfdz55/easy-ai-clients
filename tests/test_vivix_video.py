@@ -192,3 +192,29 @@ def test_api_key_picks_the_account_for_submit_and_poll(vivix):
     vivix["jobs"] = [_done()]
     video.text_to_video("x", api="vivix", api_key="other-account", poll_interval_seconds=0.01)
     assert {call["headers"]["Authorization"] for call in vivix["calls"]} == {"Bearer other-account"}
+
+
+def test_result_and_download_by_job_id(vivix, tmp_path, monkeypatch):
+    monkeypatch.setattr(common, "download_file", lambda url, path: path)
+    vivix["jobs"] = [_done(), _done()]
+    result = video.get_result("image_to_video", "job_1", api="vivix", output_path=str(tmp_path / "a.mp4"),
+                              duration_seconds=5, resolution="1080p")
+    assert result["status"] == "completed"
+    assert result["video_url"] == "https://static.vivi-x.ai/videos/v.mp4"
+    assert result["cost_usd"] == pytest.approx(0.05)
+    downloaded = video.download("text_to_video", request_id="job_1", api="vivix", output_path=str(tmp_path / "b.mp4"))
+    assert downloaded["output_path"].endswith("b.mp4")
+
+
+def test_download_by_url_does_not_query_the_job(vivix, tmp_path, monkeypatch):
+    monkeypatch.setattr(common, "download_file", lambda url, path: path)
+    result = video.download("image_to_video", video_url="https://static.vivi-x.ai/v.mp4", api="vivix",
+                            output_path=str(tmp_path / "c.mp4"))
+    assert result["output_path"].endswith("c.mp4")
+    assert vivix["calls"] == []
+
+
+def test_result_of_a_running_job_is_an_error(vivix):
+    vivix["jobs"] = [{"code": 0, "data": {"status": "processing"}}]
+    result = video.get_result("text_to_video", "job_1", api="vivix")
+    assert "still processing" in result["error"]["message"]

@@ -3,6 +3,14 @@
 All notable changes to **easy-ai-clients** are documented in this file.
 The project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.26.1 - 2026-12-17
+
+### Fixed
+
+- Vivix (`api="vivix"`) answers `video.get_result` and `video.download`: by job id (polled with
+  the same `api_key`) or by the clip URL. Callers that submit with `sync=False` and fetch the clip
+  later, or download it by `video_url`, no longer get `NotImplementedError`.
+
 ## 0.26.0 - 2026-12-17
 
 ### Added
