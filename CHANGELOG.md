@@ -3,6 +3,24 @@
 All notable changes to **easy-ai-clients** are documented in this file.
 The project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.26.0 - 2026-12-17
+
+### Added
+
+- Vivix W1.2 video (`api="vivix"`) for `video.text_to_video` and `video.image_to_video`, through
+  Vivix's own API (`api.vivix.ai`) with `VIVIX_API_KEY`. Models `vivix-w1.2` (default),
+  `vivix-w1.2-auto`, `vivix-w1.2-fast` and `vivix-w1.2-ultrafast`; 5 to 15 s, 720p, 1080p or
+  1440p, with sound. Text only is text-to-video; `image_url` (and `end_image_url`) pin the first
+  and last frame; `image_urls` (8), `audio_urls` (4) and `video_urls` (4) make a reference clip.
+  Every medium is uploaded to `/v1/files/*` first, with its type read from the bytes (a PNG saved
+  as `.jpg` is sent as PNG). Supports `on_submitted(receipt)` and `submission` (resume without a
+  new submit).
+- A refused submit or upload is `NoJobCreated` with the HTTP status of Vivix's error code: 429 for
+  the rate limit, the workspace concurrency limit (`30006`) and model capacity; 402 without
+  balance; `content policy` on a moderation refusal. A failed job is a `ProviderJobError`.
+- Cost: Vivix reports none per job, so the result carries the published price (base per second
+  plus the reference fees) as an estimate, `cost_source="vivix_published_price_2026-12-17"`.
+
 ## 0.25.0 - 2026-12-05
 
 ### Added
