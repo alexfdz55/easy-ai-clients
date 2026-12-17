@@ -202,6 +202,7 @@ requires `output_path`.
 | `heygen` | `HEYGEN_KEY` | [`heygen`](video/text_to_video/heygen.md) |
 | `huggingface` | `HUGGINGFACE_API_KEY` | [`huggingface`](video/text_to_video/huggingface.md) |
 | `kie` | `KIE_API_KEY` | [`kie`](video/text_to_video/kie.md) |
+| `vivix` | `VIVIX_API_KEY` | [`vivix`](video/text_to_video/vivix.md) |
 | `openrouter` | `OPENROUTER_API_KEY` | [`openrouter`](video/text_to_video/openrouter.md) |
 | `runway` | `RUNWAYML_API_SECRET` | [`runway`](video/text_to_video/runway.md) |
 | `together` | `TOGETHER_API_KEY` | [`together`](video/text_to_video/together.md) |
@@ -217,6 +218,7 @@ requires `output_path`.
 | `hedra` | `HEDRA_API_KEY` | [`hedra`](video/image_to_video/hedra.md) |
 | `heygen` | `HEYGEN_KEY` | [`heygen`](video/image_to_video/heygen.md) |
 | `kie` | `KIE_API_KEY` | [`kie`](video/image_to_video/kie.md) |
+| `vivix` | `VIVIX_API_KEY` | [`vivix`](video/image_to_video/vivix.md) |
 | `openrouter` | `OPENROUTER_API_KEY` | [`openrouter`](video/image_to_video/openrouter.md) |
 | `runway` | `RUNWAYML_API_SECRET` | [`runway`](video/image_to_video/runway.md) |
 | `together` | `TOGETHER_API_KEY` | [`together`](video/image_to_video/together.md) |
