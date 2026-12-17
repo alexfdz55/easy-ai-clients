@@ -180,3 +180,9 @@ def test_upload_of_wrong_kind_is_refused(monkeypatch):
     monkeypatch.setattr(common, "_read_source", lambda source, timeout: (MP3, "voice.mp3"))
     with pytest.raises(NoJobCreated, match="415"):
         common.upload_file("https://x/voice.mp3", "image")
+
+
+def test_data_url_is_decoded_before_upload():
+    import base64
+    content, _ = common._read_source("data:image/jpeg;base64," + base64.b64encode(PNG).decode(), 5)
+    assert content == PNG

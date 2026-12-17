@@ -257,8 +257,14 @@ def is_vivix_url(url: str) -> bool:
 
 
 def _read_source(source: str, timeout: float) -> tuple[bytes, str]:
+    import base64
+
     import requests
 
+    if str(source).startswith("data:"):
+        header, _, data = str(source).partition(",")
+        content = base64.b64decode(data) if ";base64" in header else data.encode()
+        return content, "media"
     if str(source).startswith(("http://", "https://")):
         download = requests.get(source, timeout=timeout)
         download.raise_for_status()
@@ -268,7 +274,7 @@ def _read_source(source: str, timeout: float) -> tuple[bytes, str]:
 
 
 def upload_file(source: str, kind: str, *, timeout_seconds: float | None = None) -> str:
-    """Upload a local path or a public URL to `/v1/files/<kind>s`; return the URL a job accepts.
+    """Upload a local path, a public URL or a data URL to `/v1/files/<kind>s`; return the URL a job accepts.
 
     A URL already on Vivix's CDN is kept. Any failure is a `NoJobCreated`."""
     if str(source).startswith(("http://", "https://")) and is_vivix_url(source):

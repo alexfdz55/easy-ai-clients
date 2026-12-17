@@ -12,7 +12,7 @@ The project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `vivix-w1.2-auto`, `vivix-w1.2-fast` and `vivix-w1.2-ultrafast`; 5 to 15 s, 720p, 1080p or
   1440p, with sound. Text only is text-to-video; `image_url` (and `end_image_url`) pin the first
   and last frame; `image_urls` (8), `audio_urls` (4) and `video_urls` (4) make a reference clip.
-  Every medium is uploaded to `/v1/files/*` first, with its type read from the bytes (a PNG saved
+  Every medium (URL, local path or data URL) is uploaded to `/v1/files/*` first, with its type read from the bytes (a PNG saved
   as `.jpg` is sent as PNG). Supports `on_submitted(receipt)` and `submission` (resume without a
   new submit).
 - A refused submit or upload is `NoJobCreated` with the HTTP status of Vivix's error code: 429 for
