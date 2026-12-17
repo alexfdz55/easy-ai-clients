@@ -22,4 +22,12 @@ def get_generation_status(request_id, **kwargs):
     return common.get_generation_status(request_id, **kwargs)
 
 
-__all__ = ["DEFAULT_MODEL", "generate_text_to_video", "get_generation_status"]
+def get_generation_result(request_id, output_path=None, **kwargs):
+    return common.get_generation_result(request_id, output_path=output_path, **kwargs)
+
+
+def download_generation(request_id=None, video_url=None, output_path=None, **kwargs):
+    return common.download_generation(request_id=request_id, video_url=video_url, output_path=output_path, **kwargs)
+
+
+__all__ = ["DEFAULT_MODEL", "generate_text_to_video", "download_generation", "get_generation_result", "get_generation_status"]

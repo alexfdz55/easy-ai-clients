@@ -440,8 +440,53 @@ def get_generation_status(request_id: str, **kwargs) -> dict[str, Any]:
     return result
 
 
+def get_generation_result(request_id: str, output_path: str | None = None, **kwargs) -> dict[str, Any]:
+    """The finished job of `request_id` (polled once), downloaded to `output_path` when given.
+
+    The cost is the published price of the job as requested (pass the same kwargs as the
+    submit: duration, resolution, references); without them it stays 0 and estimated."""
+    data = get_job(request_id, timeout_seconds=kwargs.get("timeout_seconds"), api_key=kwargs.get("api_key"))
+    state = str(data.get("status") or "").lower()
+    if state == "failed":
+        error = data.get("error") if isinstance(data.get("error"), Mapping) else {}
+        raise ProviderJobError(f"Vivix job failed: {error.get('code')}: {error.get('message')}",
+                               request_id=request_id)
+    if state != "succeeded":
+        raise ProviderJobError(f"Vivix job {request_id} is still {state or 'unknown'}.", request_id=request_id)
+    url = result_url(data, request_id)
+    saved_path = normalize_output_path(output_path)
+    if saved_path:
+        saved_path = download_file(url, saved_path)
+    model = normalize_model(kwargs.get("model"))
+    cost, details = (None, {})
+    if kwargs.get("duration_seconds") or kwargs.get("duration"):
+        job = {"duration": duration_seconds(kwargs), "resolution": normalize_resolution(kwargs.get("resolution")),
+               "ref_images": [{"url": u} for u in _urls(kwargs.get("image_urls"))],
+               "ref_audios": [{"url": u} for u in _urls(kwargs.get("audio_urls"))],
+               "ref_videos": [{"url": u} for u in _urls(kwargs.get("video_urls"))]}
+        cost, details = estimate_cost(model, job, audio_seconds=kwargs.get("audio_seconds"),
+                                      video_seconds=kwargs.get("video_seconds"))
+    result = normalize_result(PROVIDER, model, "completed", request_id, url, saved_path, cost, True,
+                              PRICE_SOURCE if cost is not None else None, {"result": data})
+    if details:
+        result["cost_details"] = details
+    return result
+
+
+def download_generation(request_id: str | None = None, video_url: str | None = None,
+                        output_path: str | None = None, **kwargs) -> dict[str, Any]:
+    """Download a finished clip by its URL, or by its job id (looked up with the same key)."""
+    if video_url:
+        saved_path = download_file(video_url, normalize_output_path(output_path))
+        return normalize_result(PROVIDER, normalize_model(kwargs.get("model")), "completed", request_id, video_url,
+                                saved_path, None, True, None, {})
+    if not request_id:
+        raise ValueError("request_id or video_url is required.")
+    return get_generation_result(request_id, output_path=output_path, **kwargs)
+
+
 __all__ = [
-    "BASE_URL", "DEFAULT_MODEL", "ENV_NAME", "MODELS", "PRICE_PER_SECOND_USD", "PRICE_SOURCE", "PROVIDER",
+    "BASE_URL", "DEFAULT_MODEL", "download_generation", "get_generation_result", "ENV_NAME", "MODELS", "PRICE_PER_SECOND_USD", "PRICE_SOURCE", "PROVIDER",
     "RETRYABLE_CODES", "W1_2", "W1_2_AUTO", "W1_2_FAST", "W1_2_ULTRAFAST", "build_job", "create_job",
     "duration_seconds", "estimate_cost", "generate", "get_generation_status", "get_job", "is_vivix_url",
     "normalize_model", "normalize_resolution", "problems", "result_url", "sniff_media", "upload_file",
