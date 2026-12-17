@@ -26,7 +26,7 @@ def vivix(monkeypatch):
             return state["create"]
         return state["jobs"].pop(0)
 
-    def fake_upload(source, kind, timeout_seconds=None):
+    def fake_upload(source, kind, timeout_seconds=None, api_key=None):
         state["uploads"].append((source, kind))
         if common.is_vivix_url(source):
             return source
@@ -186,3 +186,9 @@ def test_data_url_is_decoded_before_upload():
     import base64
     content, _ = common._read_source("data:image/jpeg;base64," + base64.b64encode(PNG).decode(), 5)
     assert content == PNG
+
+
+def test_api_key_picks_the_account_for_submit_and_poll(vivix):
+    vivix["jobs"] = [_done()]
+    video.text_to_video("x", api="vivix", api_key="other-account", poll_interval_seconds=0.01)
+    assert {call["headers"]["Authorization"] for call in vivix["calls"]} == {"Bearer other-account"}

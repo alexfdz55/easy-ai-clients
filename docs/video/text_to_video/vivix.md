@@ -37,7 +37,8 @@ Accepted kwargs: `model`, `duration` / `duration_seconds` (rounded up and raised
 `image_urls` (up to 8), `audio_urls` (up to 4; 15 s each, 20 s in total),
 `video_urls` (up to 4; same limits), `seed`, `pe_mode` (`standard` or `enhanced`),
 `audio_seconds` and `video_seconds` (only for the cost estimate), `timeout_seconds`
-(default 1800), `poll_interval_seconds`, `submit_timeout_seconds`.
+(default 1800), `poll_interval_seconds`, `submit_timeout_seconds`, and `api_key` to use
+another Vivix account than `VIVIX_API_KEY` (a job is polled with the key that created it).
 
 Common async controls:
 

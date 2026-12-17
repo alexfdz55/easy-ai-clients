@@ -14,7 +14,8 @@ The project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and last frame; `image_urls` (8), `audio_urls` (4) and `video_urls` (4) make a reference clip.
   Every medium (URL, local path or data URL) is uploaded to `/v1/files/*` first, with its type read from the bytes (a PNG saved
   as `.jpg` is sent as PNG). Supports `on_submitted(receipt)` and `submission` (resume without a
-  new submit).
+  new submit). `api_key` picks another Vivix account than `VIVIX_API_KEY`: each account runs
+  its own concurrent jobs, so a caller can spread clips across several.
 - A refused submit or upload is `NoJobCreated` with the HTTP status of Vivix's error code: 429 for
   the rate limit, the workspace concurrency limit (`30006`) and model capacity; 402 without
   balance; `content policy` on a moderation refusal. A failed job is a `ProviderJobError`.

@@ -199,8 +199,10 @@ def estimate_cost(model: str, job: Mapping[str, Any], *, audio_seconds: float | 
                        "seconds": seconds, "resolution": resolution}
 
 
-def _headers(extra: Mapping[str, str] | None = None) -> dict[str, str]:
-    headers = {"Authorization": "Bearer " + require_env(ENV_NAME, "Vivix")}
+def _headers(extra: Mapping[str, str] | None = None, api_key: str | None = None) -> dict[str, str]:
+    """`api_key` elige la cuenta; sin él, `VIVIX_API_KEY`. Un trabajo y sus archivos viven en
+    la cuenta que los creó: se consulta con la misma clave con que se envió."""
+    headers = {"Authorization": "Bearer " + (api_key or require_env(ENV_NAME, "Vivix"))}
     headers.update(extra or {})
     return headers
 
@@ -273,14 +275,15 @@ def _read_source(source: str, timeout: float) -> tuple[bytes, str]:
     return path.read_bytes(), path.name
 
 
-def upload_file(source: str, kind: str, *, timeout_seconds: float | None = None) -> str:
+def upload_file(source: str, kind: str, *, timeout_seconds: float | None = None,
+                api_key: str | None = None) -> str:
     """Upload a local path, a public URL or a data URL to `/v1/files/<kind>s`; return the URL a job accepts.
 
     A URL already on Vivix's CDN is kept. Any failure is a `NoJobCreated`."""
     if str(source).startswith(("http://", "https://")) and is_vivix_url(source):
         return str(source)
     try:
-        return _upload_file(source, kind, timeout_seconds=timeout_seconds)
+        return _upload_file(source, kind, timeout_seconds=timeout_seconds, api_key=api_key)
     except NoJobCreated:
         raise
     except Exception as exc:
@@ -288,7 +291,8 @@ def upload_file(source: str, kind: str, *, timeout_seconds: float | None = None)
         raise NoJobCreated(f"Vivix file upload failed: {exc}", status_code=status) from exc
 
 
-def _upload_file(source: str, kind: str, *, timeout_seconds: float | None = None) -> str:
+def _upload_file(source: str, kind: str, *, timeout_seconds: float | None = None,
+                 api_key: str | None = None) -> str:
     import requests
 
     timeout = float(timeout_seconds or 120)
@@ -301,7 +305,7 @@ def _upload_file(source: str, kind: str, *, timeout_seconds: float | None = None
     extension = mimetypes.guess_extension(mime) or ""
     if extension and not name.lower().endswith(extension):
         name = Path(name).stem + extension
-    response = requests.post(f"{BASE_URL}/v1/files/{_KINDS[kind]}", headers=_headers(), timeout=timeout,
+    response = requests.post(f"{BASE_URL}/v1/files/{_KINDS[kind]}", headers=_headers(api_key=api_key), timeout=timeout,
                              files={"file": (name, content, mime)})
     try:
         body = response.json()
@@ -330,16 +334,17 @@ def upload_media(job: Mapping[str, Any], upload: Callable[[str, str], str]) -> d
 
 def create_job(model: str, job: Mapping[str, Any], *, seed: int | None = None, pe_mode: str | None = None,
                upload: Callable[[str, str], str] | None = None,
-               timeout_seconds: float | None = None) -> dict[str, Any]:
+               timeout_seconds: float | None = None, api_key: str | None = None) -> dict[str, Any]:
     """Upload the media and submit the job once. The receipt carries `job_id`."""
-    upload = upload or (lambda source, kind: upload_file(source, kind, timeout_seconds=timeout_seconds))
+    upload = upload or (lambda source, kind: upload_file(source, kind, timeout_seconds=timeout_seconds,
+                                                         api_key=api_key))
     body: dict[str, Any] = {"model": normalize_model(model), "jobs": [upload_media(job, upload)]}
     if seed is not None:
         body["seed"] = int(seed)
     if pe_mode:
         body["pe_mode"] = str(pe_mode)
     try:
-        response = http_json("POST", f"{BASE_URL}/v1/videos/jobs", headers=_headers(), payload=body,
+        response = http_json("POST", f"{BASE_URL}/v1/videos/jobs", headers=_headers(api_key=api_key), payload=body,
                              timeout_seconds=timeout_seconds or 60)
     except ProviderJobError as exc:
         # An HTTP error status also carries the envelope: no job exists.
@@ -354,8 +359,8 @@ def create_job(model: str, job: Mapping[str, Any], *, seed: int | None = None, p
     return {"provider": PROVIDER, "model": body["model"], "job_id": job_id.strip(), "request_id": job_id.strip()}
 
 
-def get_job(job_id: str, *, timeout_seconds: float | None = None) -> dict[str, Any]:
-    response = http_json("GET", f"{BASE_URL}/v1/videos/jobs/{job_id}", headers=_headers(),
+def get_job(job_id: str, *, timeout_seconds: float | None = None, api_key: str | None = None) -> dict[str, Any]:
+    response = http_json("GET", f"{BASE_URL}/v1/videos/jobs/{job_id}", headers=_headers(api_key=api_key),
                          timeout_seconds=timeout_seconds or 60) or {}
     code, message = _envelope_error(response)
     if code != 0:
@@ -365,11 +370,12 @@ def get_job(job_id: str, *, timeout_seconds: float | None = None) -> dict[str, A
 
 
 def wait_for_job(job_id: str, *, timeout_seconds: float | None = None,
-                 poll_interval_seconds: float | None = None, sleep=time.sleep) -> dict[str, Any]:
+                 poll_interval_seconds: float | None = None, sleep=time.sleep,
+                 api_key: str | None = None) -> dict[str, Any]:
     """Poll until `succeeded` or `failed`. A failure is a ProviderJobError."""
     deadline = time.monotonic() + float(timeout_seconds or 1800)
     while time.monotonic() < deadline:
-        data = get_job(job_id)
+        data = get_job(job_id, api_key=api_key)
         state = str(data.get("status") or "").lower()
         if state == "succeeded":
             return data
@@ -402,7 +408,7 @@ def generate(prompt: str, *, model: str | None, image: str | None, output_path: 
         raw = dict(submission)
     else:
         raw = create_job(model, job, seed=kwargs.get("seed"), pe_mode=kwargs.get("pe_mode"),
-                         timeout_seconds=kwargs.get("submit_timeout_seconds"))
+                         timeout_seconds=kwargs.get("submit_timeout_seconds"), api_key=kwargs.get("api_key"))
         run_on_submitted(kwargs.get("on_submitted"), raw)
     job_id = str(raw.get("job_id") or raw.get("request_id") or "")
     if not job_id:
@@ -414,7 +420,7 @@ def generate(prompt: str, *, model: str | None, image: str | None, output_path: 
         result["cost_details"] = details
         return result
     data = wait_for_job(job_id, timeout_seconds=kwargs.get("timeout_seconds"),
-                        poll_interval_seconds=kwargs.get("poll_interval_seconds"))
+                        poll_interval_seconds=kwargs.get("poll_interval_seconds"), api_key=kwargs.get("api_key"))
     url = result_url(data, job_id)
     if saved_path:
         saved_path = download_file(url, saved_path)
@@ -425,7 +431,7 @@ def generate(prompt: str, *, model: str | None, image: str | None, output_path: 
 
 
 def get_generation_status(request_id: str, **kwargs) -> dict[str, Any]:
-    data = get_job(request_id, timeout_seconds=kwargs.get("timeout_seconds"))
+    data = get_job(request_id, timeout_seconds=kwargs.get("timeout_seconds"), api_key=kwargs.get("api_key"))
     state = str(data.get("status") or "").lower()
     status = {"succeeded": "completed", "failed": "failed"}.get(state, "processing")
     result = {"provider": PROVIDER, "request_id": request_id, "status": status, "raw_response": data}
