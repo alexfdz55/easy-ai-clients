@@ -170,3 +170,39 @@ def test_the_public_dispatcher_routes_avatar_video_to_openrouter(monkeypatch):
 
     assert result["status"] == "submitted"
     assert captured["payload"]["provider"] == {"options": {"heygen": {"motion_prompt": MOTION}}}
+
+
+@pytest.mark.parametrize("model", ["heygen/heygen-avatar-6", "heygen/heygen-avatar-6-turbo"])
+def test_avatar_6_payload_is_the_one_a_live_call_accepted(monkeypatch, model):
+    """Sent as is to OpenRouter on 2026-12-18 (three faces, both models): photo and audio as
+    references, `1080p`, no aspect ratio. A motion text has nowhere to go and is dropped."""
+    provider, captured = _provider(monkeypatch)
+
+    provider.generate_avatar_video(
+        image_url=IMAGE, audio_url=AUDIO, text=MOTION, model=model, resolution="1080p", sync=False,
+    )
+
+    assert captured["payload"] == {
+        "model": model,
+        "resolution": "1080p",
+        "input_references": [
+            {"type": "image_url", "image_url": {"url": IMAGE}},
+            {"type": "audio_url", "audio_url": {"url": AUDIO}},
+        ],
+    }
+
+
+def test_avatar_6_options_and_limits(monkeypatch):
+    provider, captured = _provider(monkeypatch)
+
+    provider.generate_avatar_video(
+        image_url=IMAGE, audio_url=AUDIO, model="heygen/heygen-avatar-6", resolution="2K",
+        motion_expressiveness="high", sync=False,
+    )
+    assert captured["payload"]["resolution"] == "2K"
+    assert captured["payload"]["provider"] == {"options": {"heygen": {"motion_expressiveness": "high"}}}
+
+    with pytest.raises(ValueError):
+        provider.generate_avatar_video(
+            image_url=IMAGE, audio_url=AUDIO, model="heygen/heygen-avatar-6-turbo", resolution="720p", sync=False,
+        )
