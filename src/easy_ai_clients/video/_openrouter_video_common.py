@@ -36,6 +36,8 @@ MODEL_2_5 = "bytedance/seedance-2.5"
 MODEL_1_5_PRO = "bytedance/seedance-1-5-pro"
 MODEL_HEYGEN_VIDEO_1 = "heygen/heygen-video-1"
 MODEL_HEYGEN_AVATAR_IV = "heygen/avatar-iv"
+MODEL_HEYGEN_AVATAR_6 = "heygen/heygen-avatar-6"
+MODEL_HEYGEN_AVATAR_6_TURBO = "heygen/heygen-avatar-6-turbo"
 
 DOCUMENTED_MODELS: dict[str, dict[str, Any]] = {
     MODEL_2_0_MINI: {
@@ -117,6 +119,30 @@ DOCUMENTED_MODELS: dict[str, dict[str, Any]] = {
             "caption",
             "title",
         ),
+    },
+    # HeyGen Avatar 6 and Avatar 6 Turbo (2026-11-17, read on 2026-12-18): a photo lip-synced
+    # to a supplied audio track, sent like Avatar IV (`input_references`, public URLs). The
+    # clip lasts as long as the audio. Only `1080p` and `2K`, and no aspect ratio: the output
+    # follows the photo. Their one provider option is `motion_expressiveness`; there is no
+    # motion prompt, so text sent with an audio track is dropped. List prices per second:
+    # Avatar 6 0.10 (1080p) / 0.145 (2K); Turbo 0.05 / 0.0875.
+    MODEL_HEYGEN_AVATAR_6: {
+        "family": "heygen-avatar-6",
+        "resolutions": ("1080p", "2K"),
+        "aspect_ratios": (),
+        "default_resolution": "1080p",
+        "accepts_generate_audio": False,
+        "provider_slug": "heygen",
+        "passthrough_parameters": ("motion_expressiveness",),
+    },
+    MODEL_HEYGEN_AVATAR_6_TURBO: {
+        "family": "heygen-avatar-6",
+        "resolutions": ("1080p", "2K"),
+        "aspect_ratios": (),
+        "default_resolution": "1080p",
+        "accepts_generate_audio": False,
+        "provider_slug": "heygen",
+        "passthrough_parameters": ("motion_expressiveness",),
     },
 }
 

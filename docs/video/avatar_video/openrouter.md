@@ -20,6 +20,8 @@ Default base URL: `https://openrouter.ai/api/v1`
 - Video generation: https://openrouter.ai/docs/guides/overview/multimodal/video-generation
 - Provider-specific options: https://openrouter.ai/docs/cookbook/video-generation/provider-specific-video-options
 - HeyGen Avatar IV: https://openrouter.ai/heygen/avatar-iv
+- HeyGen Avatar 6: https://openrouter.ai/heygen/heygen-avatar-6
+- HeyGen Avatar 6 Turbo: https://openrouter.ai/heygen/heygen-avatar-6-turbo
 
 ## Current Wrapper Default
 
@@ -30,6 +32,8 @@ Default base URL: `https://openrouter.ai/api/v1`
 | Model | Status | Pricing basis |
 | --- | --- | --- |
 | `heygen/avatar-iv` | `implemented` | per second of output, reported in `usage.cost`. List price 0.05 USD per second at `720p` and `1080p`. |
+| `heygen/heygen-avatar-6` | `implemented` | per second of output. List price 0.10 USD per second at `1080p`, 0.145 at `2K` (read 2026-12-18). Only `1080p` and `2K`; no aspect ratio (follows the photo); one option, `motion_expressiveness`. |
+| `heygen/heygen-avatar-6-turbo` | `implemented` | per second of output. List price 0.05 USD per second at `1080p`, 0.0875 at `2K` (read 2026-12-18). Same parameters as Avatar 6. |
 
 Any other model raises `ValueError`: avatar models are the ones the wrapper documents with
 a provider slug, because their options travel under that slug.
