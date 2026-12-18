@@ -12,6 +12,9 @@ The project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   sent like Avatar IV. `1080p` or `2K`, no aspect ratio, option `motion_expressiveness`. List
   prices per second: 0.10 / 0.145 and 0.05 / 0.0875. Text sent with an audio track is dropped:
   these models take no motion prompt.
+- KIE avatar video (`video.avatar_video(api="kie")`): InfiniteTalk (`infinitalk/from-audio`, 480p
+  or 720p, up to 15 s) and OmniHuman 2.0 (`omnihuman-2-0`, 720p, 4 to 300 s). A public photo and
+  audio URL; same submit, resume and billed cost as the other KIE video models.
 
 ## 0.26.1 - 2026-12-17
 

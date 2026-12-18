@@ -1,4 +1,5 @@
-"""Shared KIE video helpers: Wan 3.0, Kling 4.0 and MAGI-2 through KIE's jobs API.
+"""Shared KIE video helpers: Wan 3.0, Kling 4.0, MAGI-2 and the avatar models (InfiniteTalk,
+OmniHuman 2.0) through KIE's jobs API.
 
 KIE serves every model through the same two calls: `POST /jobs/createTask` with
 `{"model", "input"[, "callBackUrl"]}` and `GET /jobs/recordInfo?taskId=`. The mode comes from
@@ -56,6 +57,9 @@ KLING_4 = "kling-4.0/reference-to-video"
 MAGI_2_T2V = "magi-2/text-to-video"
 MAGI_2_I2V = "magi-2/image-to-video"
 MAGI_2_R2V = "magi-2/reference-to-video"
+#: Avatar models: one photo lip-synced to an audio track (`video.avatar_video`).
+INFINITALK = "infinitalk/from-audio"
+OMNIHUMAN_2 = "omnihuman-2-0"
 
 _FAMILY = {WAN_3: "wan3", KLING_4: "kling4", MAGI_2_T2V: "magi2", MAGI_2_I2V: "magi2", MAGI_2_R2V: "magi2"}
 _MAGI_BY_MODE = {"text_to_video": MAGI_2_T2V, "image_to_video": MAGI_2_I2V, "reference": MAGI_2_R2V}
@@ -273,10 +277,61 @@ def billed_cost(data: Mapping[str, Any], usd_per_credit: float | None) -> tuple[
     return round(credits * rate, 6), False, "provider_billing", {"provider_credits": credits, "usd_per_credit": rate}
 
 
+#: What each avatar model accepts (docs.kie.ai, read 2026-12-18).
+AVATAR_MODELS: dict[str, dict[str, Any]] = {
+    # InfiniteTalk: `image_url`, `audio_url` up to 15 s, a required `prompt`, `480p` (default) or
+    # `720p`, optional `seed` in [10000, 1000000]. 3 / 12 KIE credits per second.
+    INFINITALK: {"resolutions": ("480p", "720p"), "default_resolution": "480p", "max_audio_seconds": 15,
+                 "prompt_required": True, "image_field": "image_url", "seed_range": (10000, 1000000)},
+    # OmniHuman 2.0: the photo goes as a one-item `image_urls`; audio of 4 to 300 s; optional
+    # `prompt` up to 300 characters; 720p only (no field); `enable_watermark` defaults to true.
+    # 14 KIE credits per second of output.
+    OMNIHUMAN_2: {"resolutions": ("720p",), "default_resolution": "720p", "max_audio_seconds": 300,
+                  "prompt_required": False, "image_field": "image_urls", "prompt_max": 300},
+}
+_AVATAR_DEFAULT_PROMPT = "The person talks naturally to the camera, lips in sync with the audio."
+
+
+def build_avatar_task(model: str, *, image: str | None, audio: str | None, prompt: Any,
+                      kwargs: Mapping[str, Any]) -> tuple[str, dict[str, Any]]:
+    """The `model` and `input` of an avatar task: one public photo URL and one public audio URL."""
+    meta = AVATAR_MODELS.get(str(model or "").strip())
+    if meta is None:
+        raise ValueError(f"Unsupported KIE avatar model: {model!r}. Use one of: {', '.join(AVATAR_MODELS)}.")
+    for name, value in (("image_url", image), ("audio_url", audio)):
+        if not value or not str(value).lower().startswith(("http://", "https://")):
+            raise ValueError(f"KIE avatar video needs a public {name}; KIE downloads the file itself.")
+    text = str(prompt or "").strip()
+    if not text and meta["prompt_required"]:
+        text = _AVATAR_DEFAULT_PROMPT
+    data: dict[str, Any] = {"audio_url": str(audio)}
+    data[meta["image_field"]] = [str(image)] if meta["image_field"] == "image_urls" else str(image)
+    if text:
+        data["prompt"] = text[: meta.get("prompt_max", 5000)]
+    resolution = str(kwargs.get("resolution") or meta["default_resolution"]).strip().lower()
+    if resolution not in meta["resolutions"]:
+        raise ValueError(f"Resolution {kwargs.get('resolution')!r} is not available for {model}; "
+                         f"use one of {', '.join(meta['resolutions'])}.")
+    if len(meta["resolutions"]) > 1:
+        data["resolution"] = resolution
+    if model == INFINITALK and kwargs.get("seed") is not None:
+        low, high = meta["seed_range"]
+        data["seed"] = max(low, min(high, int(kwargs["seed"])))
+    if model == OMNIHUMAN_2:
+        data["enable_watermark"] = bool(kwargs.get("enable_watermark", False))
+    return model, data
+
+
 def generate(prompt: str, *, model: str, image: str | None, output_path: str | None, sync: bool,
              kwargs: Mapping[str, Any]) -> dict[str, Any]:
     """Submit (or resume from `submission`), optionally wait, and return the normalized result."""
     kie_model, task_input = build_task(model, prompt, kwargs, image=image)
+    return run_task(kie_model, task_input, output_path=output_path, sync=sync, kwargs=kwargs)
+
+
+def run_task(kie_model: str, task_input: Mapping[str, Any], *, output_path: str | None, sync: bool,
+             kwargs: Mapping[str, Any]) -> dict[str, Any]:
+    """Create the task once (or resume `submission`), optionally wait, and normalize the result."""
     submission = kwargs.get("submission")
     if submission is not None:
         if not isinstance(submission, Mapping):
@@ -314,7 +369,8 @@ def get_generation_status(request_id: str, **kwargs) -> dict[str, Any]:
 
 
 __all__ = [
-    "DEFAULT_MODEL", "DEFAULT_USD_PER_CREDIT", "KLING_4", "MAGI_2_I2V", "MAGI_2_R2V", "MAGI_2_T2V", "PROVIDER",
-    "WAN_3", "billed_cost", "build_task", "create_task", "family", "generate", "get_generation_status", "get_task",
-    "kling_voice_names", "problems", "result_url", "wait_for_task",
+    "AVATAR_MODELS", "DEFAULT_MODEL", "DEFAULT_USD_PER_CREDIT", "INFINITALK", "KLING_4", "MAGI_2_I2V", "MAGI_2_R2V",
+    "MAGI_2_T2V", "OMNIHUMAN_2", "PROVIDER", "WAN_3", "billed_cost", "build_avatar_task", "build_task",
+    "create_task", "family", "generate", "get_generation_status", "get_task", "kling_voice_names", "problems",
+    "result_url", "run_task", "wait_for_task",
 ]
